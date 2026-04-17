@@ -9,11 +9,14 @@ const {
 } = require('../controllers/poemController');
 const { protect, admin } = require('../middlewares/authMiddleware');
 
-router.route('/').get(getPoems).post(protect, admin, createPoem);
+const upload = require('../middlewares/uploadMiddleware');
+
+router.route('/').get(getPoems).post(protect, admin, upload.single('coverImage'), createPoem);
 router
   .route('/:id')
   .get(getPoemById)
-  .put(protect, admin, updatePoem)
+  .put(protect, admin, upload.single('coverImage'), updatePoem)
   .delete(protect, admin, deletePoem);
+
 
 module.exports = router;

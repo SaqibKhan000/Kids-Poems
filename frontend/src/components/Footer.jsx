@@ -1,4 +1,3 @@
-import React from 'react';
 import { Heart } from 'lucide-react';
 
 const Footer = () => {
@@ -31,7 +30,7 @@ const Footer = () => {
         </div>
         <div className="mt-12 pt-8 border-t border-gray-100 flex flex-col md:flex-row justify-between items-center gap-4">
           <p className="text-gray-400 text-sm">
-            © 2024 Poetry Kids. All rights reserved.
+            © 2026 Poetry Kids. All rights reserved.
           </p>
           <p className="flex items-center gap-1 text-gray-400 text-sm">
             Made with <Heart size={14} className="text-red-400 fill-red-400" /> for little dreamers.

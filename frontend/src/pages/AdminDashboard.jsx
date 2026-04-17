@@ -53,18 +53,34 @@ const AdminDashboard = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const data = new FormData();
+    Object.keys(formData).forEach(key => {
+      data.append(key, formData[key]);
+    });
+    
+    // Add file if exists
+    const fileInput = document.getElementById('coverImageFile');
+    if (fileInput.files[0]) {
+      data.append('coverImage', fileInput.files[0]);
+    }
+
     try {
       if (editingId) {
-        await api.put(`/poems/${editingId}`, formData);
+        await api.put(`/poems/${editingId}`, data, {
+          headers: { 'Content-Type': 'multipart/form-data' }
+        });
       } else {
-        await api.post('/poems', formData);
+        await api.post('/poems', data, {
+          headers: { 'Content-Type': 'multipart/form-data' }
+        });
       }
       resetForm();
       fetchPoems();
     } catch (error) {
-      alert('Error saving poem');
+      alert('Error saving poem: ' + (error.response?.data?.message || error.message));
     }
   };
+
 
   const handleEdit = (poem) => {
     setFormData({
@@ -187,25 +203,28 @@ const AdminDashboard = () => {
                 ></textarea>
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-bold text-gray-700">Cover Image URL</label>
+                <label className="text-sm font-bold text-gray-700">Cover Image File</label>
                 <input 
-                  name="coverImage"
-                  placeholder="https://..."
+                  id="coverImageFile"
+                  type="file"
+                  accept="image/*"
                   className="w-full p-3 rounded-xl bg-gray-50 border border-gray-200 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
-                  value={formData.coverImage}
-                  onChange={handleChange}
                 />
               </div>
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-gray-700">Audio URL (Optional)</label>
+              <div className="flex items-center gap-3 pt-6">
                 <input 
-                  name="audioUrl"
-                  placeholder="https://..."
-                  className="w-full p-3 rounded-xl bg-gray-50 border border-gray-200 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
-                  value={formData.audioUrl}
-                  onChange={handleChange}
+                  type="checkbox"
+                  id="generateAI"
+                  name="generateAI"
+                  className="w-6 h-6 rounded-lg text-primary focus:ring-primary border-gray-300 transition-all cursor-pointer"
+                  checked={formData.generateAI || false}
+                  onChange={(e) => setFormData({ ...formData, generateAI: e.target.checked })}
                 />
+                <label htmlFor="generateAI" className="font-bold text-gray-700 cursor-pointer">
+                  ✨ Magic Audio (Generate AI Voice)
+                </label>
               </div>
+
               <div className="md:col-span-2 pt-4">
                 <button 
                   type="submit" 
