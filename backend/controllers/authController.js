@@ -35,6 +35,7 @@ const registerUser = async (req, res) => {
       name: user.name,
       email: user.email,
       role: user.role,
+      savedPoems: user.savedPoems || [],
       token: generateToken(user._id),
     });
   } else {
@@ -57,8 +58,10 @@ const loginUser = async (req, res) => {
       name: user.name,
       email: user.email,
       role: user.role,
+      savedPoems: user.savedPoems || [],
       token: generateToken(user._id),
     });
+
   } else {
     res.status(401).json({ message: 'Invalid email or password' });
   }
@@ -68,11 +71,45 @@ const loginUser = async (req, res) => {
 // @route   GET /api/auth/me
 // @access  Private
 const getMe = async (req, res) => {
-  res.status(200).json(req.user);
+  const user = await User.findById(req.user._id).populate('savedPoems');
+  res.status(200).json(user);
+};
+
+// @desc    Toggle save poem
+// @route   POST /api/auth/save-poem
+// @access  Private
+const toggleSavePoem = async (req, res) => {
+  const { poemId } = req.body;
+  const user = await User.findById(req.user._id);
+
+  if (!user) {
+    return res.status(404).json({ message: 'User not found' });
+  }
+
+  const isSaved = user.savedPoems.includes(poemId);
+
+  if (isSaved) {
+    user.savedPoems = user.savedPoems.filter((id) => id.toString() !== poemId);
+  } else {
+    user.savedPoems.push(poemId);
+  }
+
+  await user.save();
+  res.status(200).json(user.savedPoems);
+};
+
+// @desc    Get all saved poems
+// @route   GET /api/auth/saved-poems
+// @access  Private
+const getSavedPoems = async (req, res) => {
+  const user = await User.findById(req.user._id).populate('savedPoems');
+  res.status(200).json(user.savedPoems);
 };
 
 module.exports = {
   registerUser,
   loginUser,
   getMe,
+  toggleSavePoem,
+  getSavedPoems,
 };

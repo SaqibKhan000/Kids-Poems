@@ -4,11 +4,16 @@ const {
   registerUser,
   loginUser,
   getMe,
+  toggleSavePoem,
+  getSavedPoems,
 } = require('../controllers/authController');
 const { protect } = require('../middlewares/authMiddleware');
 
 router.post('/register', registerUser);
 router.post('/login', loginUser);
 router.get('/me', protect, getMe);
+router.post('/save-poem', protect, toggleSavePoem);
+router.get('/saved-poems', protect, getSavedPoems);
+
 
 module.exports = router;

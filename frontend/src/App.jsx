@@ -9,6 +9,8 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import AdminDashboard from './pages/AdminDashboard';
 import AdminRoute from './components/AdminRoute';
+import MyLibrary from './pages/MyLibrary';
+
 
 function App() {
   return (
@@ -22,6 +24,7 @@ function App() {
             <Route path="/poems/:id" element={<PoemDetail />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/library" element={<MyLibrary />} />
             <Route 
               path="/admin" 
               element={

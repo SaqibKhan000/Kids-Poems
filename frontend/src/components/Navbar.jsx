@@ -49,6 +49,10 @@ const Navbar = () => {
             
             {user ? (
               <div className="flex items-center gap-4">
+                <Link to="/library" className="flex items-center gap-2 text-primary hover:scale-105 transition-transform font-bold mr-2">
+                  <Heart size={18} className="fill-primary" />
+                  My Library
+                </Link>
                 {user.role === 'admin' && (
                   <Link to="/admin" className="flex items-center gap-2 text-secondary hover:underline font-bold">
                     <LayoutDashboard size={18} />
@@ -108,7 +112,15 @@ const Navbar = () => {
               <div className="pt-2 border-t border-gray-100">
                 {user ? (
                   <div className="space-y-4 pt-4">
-                    <p className="px-4 text-sm text-gray-500">Logged in as {user.name}</p>
+                    <p className="px-4 text-sm text-gray-500 font-bold">Hi, {user.name}! ✨</p>
+                    <Link
+                      to="/library"
+                      onClick={() => setIsOpen(false)}
+                      className="flex items-center gap-3 px-4 py-3 text-primary font-black hover:bg-primary/10 rounded-xl"
+                    >
+                      <Heart size={20} className="fill-primary" />
+                      My Library
+                    </Link>
                     {user.role === 'admin' && (
                       <Link
                         to="/admin"

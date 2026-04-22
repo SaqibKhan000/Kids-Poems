@@ -122,9 +122,14 @@ const updatePoem = async (req, res) => {
       poem.content = req.body.content || poem.content;
       poem.category = req.body.category || poem.category;
       poem.ageGroup = req.body.ageGroup || poem.ageGroup;
-      poem.audioUrl = req.body.audioUrl || poem.audioUrl;
+      
+      // Only update audioUrl from body if we didn't just generate a new one
+      if (req.body.audioUrl && !(generateAI === 'true' || generateAI === true)) {
+        poem.audioUrl = req.body.audioUrl;
+      }
 
       const updatedPoem = await poem.save();
+
       res.json(updatedPoem);
     } else {
       res.status(404).json({ message: 'Poem not found' });

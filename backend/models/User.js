@@ -21,7 +21,14 @@ const userSchema = mongoose.Schema(
       enum: ['user', 'admin'],
       default: 'user',
     },
+    savedPoems: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Poem',
+      },
+    ],
   },
+
   {
     timestamps: true,
   }

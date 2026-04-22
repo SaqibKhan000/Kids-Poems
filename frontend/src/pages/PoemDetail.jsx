@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import api from '../services/api';
-import { motion } from 'framer-motion';
+import { AuthContext } from '../context/AuthContext';
+import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, Play, Pause, Bookmark, Share2, Star } from 'lucide-react';
 
 const PoemDetail = () => {
@@ -10,6 +11,12 @@ const PoemDetail = () => {
   const [loading, setLoading] = useState(true);
   const [isPlaying, setIsPlaying] = useState(false);
   const [audio, setAudio] = useState(null);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [message, setMessage] = useState('');
+
+  const { user, updateSavedPoems } = useContext(AuthContext);
+  const isSaved = user?.savedPoems?.some(p => (p._id || p) === id);
 
   useEffect(() => {
     const fetchPoem = async () => {
@@ -20,6 +27,8 @@ const PoemDetail = () => {
           const newAudio = new Audio(data.audioUrl);
           setAudio(newAudio);
           newAudio.onended = () => setIsPlaying(false);
+          newAudio.ontimeupdate = () => setCurrentTime(newAudio.currentTime);
+          newAudio.onloadedmetadata = () => setDuration(newAudio.duration);
         }
       } catch (error) {
         console.error('Error fetching poem:', error);
@@ -35,6 +44,26 @@ const PoemDetail = () => {
       }
     };
   }, [id]);
+
+  // Smooth animation loop for seeker
+  useEffect(() => {
+    let animationFrame;
+    
+    const updateSmoothTime = () => {
+      if (audio && !audio.paused) {
+        setCurrentTime(audio.currentTime);
+        animationFrame = requestAnimationFrame(updateSmoothTime);
+      }
+    };
+
+    if (isPlaying) {
+      animationFrame = requestAnimationFrame(updateSmoothTime);
+    } else {
+      cancelAnimationFrame(animationFrame);
+    }
+
+    return () => cancelAnimationFrame(animationFrame);
+  }, [isPlaying, audio]);
 
   const categoryThemes = {
     'Funny': { bg: 'bg-kid-yellow', accent: 'text-yellow-600', music: '/audio/funny.mp3' },
@@ -68,9 +97,76 @@ const PoemDetail = () => {
     setIsPlaying(!isPlaying);
   };
 
+  const handleSeek = (e) => {
+    const time = parseFloat(e.target.value);
+    if (audio) {
+      audio.currentTime = time;
+      setCurrentTime(time);
+    }
+  };
+
+  const formatTime = (time) => {
+    const minutes = Math.floor(time / 60);
+    const seconds = Math.floor(time % 60);
+    return `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+  };
+
+  const handleShare = async () => {
+    const shareData = {
+      title: poem.title,
+      text: `Read this magical poem: ${poem.title}`,
+      url: window.location.href,
+    };
+
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else {
+        await navigator.clipboard.writeText(window.location.href);
+        setMessage('✨ Link copied to clipboard!');
+        setTimeout(() => setMessage(''), 3000);
+      }
+    } catch (err) {
+      console.log('Error sharing:', err);
+    }
+  };
+
+  const handleSave = async () => {
+    if (!user) {
+      setMessage('🔒 Please login to save poems!');
+      setTimeout(() => setMessage(''), 3000);
+      return;
+    }
+
+    try {
+      const { data } = await api.post('/auth/save-poem', { poemId: id });
+      updateSavedPoems(data);
+      setMessage(isSaved ? 'Removed from Library' : '✨ Saved to Library!');
+      setTimeout(() => setMessage(''), 3000);
+    } catch (err) {
+      console.error('Error saving poem:', err);
+    }
+  };
+
 
   return (
-    <div className={`pt-24 pb-20 px-4 min-h-screen transition-colors duration-1000 ${theme.bg}/30`}>
+    <div className={`pt-24 pb-20 px-4 min-h-screen relative transition-colors duration-1000 ${theme.bg}/30`}>
+      {/* Toast Notification */}
+      <AnimatePresence>
+        {message && (
+          <motion.div 
+            initial={{ opacity: 0, y: -50 }}
+            animate={{ opacity: 1, y: 20 }}
+            exit={{ opacity: 0, y: -50 }}
+            className="fixed top-24 left-0 right-0 z-50 flex justify-center pointer-events-none"
+          >
+            <div className="bg-primary text-white px-6 py-3 rounded-full shadow-2xl font-black font-comic flex items-center gap-2 border-4 border-white">
+              {message}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Background Music Loop */}
       <audio id="bg-music" src={theme.music} loop />
 
@@ -128,17 +224,23 @@ const PoemDetail = () => {
                  >
                   {isPlaying ? <Pause size={40} /> : <Play size={40} className="ml-2" />}
                  </button>
-                 <div className="flex-1 text-center md:text-left">
-                   <p className={`text-xl font-black ${theme.accent} font-comic`}>
+                 <div className="flex-1 w-full md:w-auto">
+                   <p className={`text-xl font-black ${theme.accent} font-comic text-center md:text-left mb-2`}>
                     {isPlaying ? "✨ Listening to the Magic..." : "Tap to hear the Fairy Tale!"}
                    </p>
-                   <div className="w-full bg-white/50 h-4 rounded-full mt-4 overflow-hidden border-2 border-white">
-                     <motion.div 
-                      initial={{ width: 0 }}
-                      animate={{ width: isPlaying ? "100%" : "0%" }}
-                      transition={{ duration: audio?.duration || 0, ease: "linear" }}
-                      className="h-full bg-primary"
+                   
+                   <div className="flex items-center gap-4">
+                     <span className="text-xs font-bold text-gray-500 w-10">{formatTime(currentTime)}</span>
+                     <input 
+                       type="range"
+                       min={0}
+                       max={duration || 0}
+                       step="any"
+                       value={currentTime}
+                       onChange={handleSeek}
+                       className="flex-1 h-3 bg-white/50 rounded-full appearance-none cursor-pointer accent-primary border-2 border-white"
                      />
+                     <span className="text-xs font-bold text-gray-500 w-10">{formatTime(duration)}</span>
                    </div>
                  </div>
               </motion.div>
@@ -161,15 +263,24 @@ const PoemDetail = () => {
 
           <div className="mt-12 pt-8 border-t border-gray-100 flex items-center justify-between">
             <div className="flex gap-4">
-              <button className="flex items-center gap-2 text-gray-500 hover:text-primary font-medium">
-                <Bookmark size={20} /> Save for later
+              <button 
+                onClick={handleSave}
+                className={`flex items-center gap-2 font-black font-comic transition-all p-2 rounded-xl ${isSaved ? 'text-primary scale-110' : 'text-gray-400 hover:text-primary'}`}
+              >
+                <Bookmark size={24} fill={isSaved ? "currentColor" : "none"} /> 
+                {isSaved ? "Saved!" : "Save for later"}
               </button>
-              <button className="flex items-center gap-2 text-gray-500 hover:text-primary font-medium">
-                <Share2 size={20} /> Spread the Joy
+              <button 
+                onClick={handleShare}
+                className="flex items-center gap-2 text-gray-400 hover:text-primary font-black font-comic transition-all p-2 rounded-xl"
+              >
+                <Share2 size={24} /> Spread the Joy
               </button>
             </div>
+
             <p className="text-gray-400 text-sm">Best for: {poem.ageGroup}</p>
           </div>
+
         </div>
       </motion.div>
     </div>

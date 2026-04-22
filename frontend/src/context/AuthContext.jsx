@@ -24,8 +24,17 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
   };
 
+  const updateSavedPoems = (newSavedPoems) => {
+    if (user) {
+      const updatedUser = { ...user, savedPoems: newSavedPoems };
+      localStorage.setItem('userInfo', JSON.stringify(updatedUser));
+      setUser(updatedUser);
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ user, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, login, logout, loading, updateSavedPoems }}>
+
       {children}
     </AuthContext.Provider>
   );
